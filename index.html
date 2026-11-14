@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工程号 60 秒脚本生成器 · v2</title>
+<style>
+  :root{
+    /* ---- 颜色：一套色板，不许再往代码里撒新色值（Day 18） ---- */
+    --bg:#f5f6f8; --card:#fff; --ink:#16181d; --ink2:#4b5261; --ink3:#8b93a3;
+    --line:#e5e8ee; --line-soft:#eef1f6; --line-dash:#f0f2f6; --dash:#d8dde7;
+    --inset:#fbfcfd; --hover:#f7f9fc; --track:#f2f4f7;
+    --blue:#2f6bff; --blue-deep:#1e56e0; --blue-soft:#eef3ff; --blue-wash:#f2f6ff;
+    --blue-mid:#7ea2ea; --blue-line:#c9d8ff; --blue-line-soft:#d9e3ff; --blue-off:#b9c3d6;
+    --green:#12a168; --green-soft:#eafaf3; --green-ink:#1f6b3a;
+    --amber:#c77a06; --amber-mid:#e2a021; --amber-soft:#fff7e8; --amber-line:#f4e3c3; --amber-ink:#8a5a06;
+    --red:#d94a3d; --red-soft:#fdf0ee; --red-line:#f3ccc6; --red-ink:#7d3a33;
+    /* ---- 圆角：只有 5 档 ---- */
+    --r-xs:6px; --r-sm:8px; --r-md:10px; --r-lg:14px; --r-xl:16px;
+    /* ---- 字号：只有 7 档 ---- */
+    --fs-xs:12px; --fs-sm:13px; --fs-base:13.5px; --fs-md:15px; --fs-lg:16.5px; --fs-xl:19px; --fs-2xl:27px;
+    /* ---- 间距：只有 5 档 ---- */
+    --sp-1:6px; --sp-2:10px; --sp-3:14px; --sp-4:20px; --sp-5:26px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 20px 80px}
+
+  header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:24px}
+  .kicker{display:inline-block;font-size:var(--fs-xs);font-weight:800;letter-spacing:.12em;color:var(--blue);
+          background:var(--blue-soft);padding:5px 11px;border-radius:999px}
+  h1{font-size:var(--fs-2xl);letter-spacing:-.01em;margin:12px 0 8px}
+  header p{font-size:var(--fs-base);color:var(--ink2);max-width:720px}
+  header p b{color:var(--green)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;
+         box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.04)}
+  .row{margin-bottom:16px}
+  .row:last-child{margin-bottom:0}
+  label{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:var(--fs-sm);font-weight:700;margin-bottom:6px}
+  label span{font-weight:500;color:var(--ink3);font-size:var(--fs-xs)}
+  textarea,input,select{width:100%;font-family:inherit;font-size:var(--fs-base);color:var(--ink);
+    background:var(--inset);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;outline:none;transition:.15s}
+  textarea:focus,input:focus,select:focus{border-color:var(--blue-line);background:#fff;box-shadow:0 0 0 3px var(--blue-soft)}
+  textarea{resize:vertical;line-height:1.65}
+  .upbar{display:flex;align-items:center;gap:10px;margin:0 0 7px}
+  .upmsg{font-size:var(--fs-sm);color:var(--ink3)}
+  .upmsg.hot{color:var(--green-ink)}
+  .upmsg.bad{color:var(--red-ink)}
+  textarea.dragging{border-color:var(--blue-mid);background:var(--blue-wash);box-shadow:0 0 0 3px var(--blue-soft)}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .hint{font-size:var(--fs-xs);color:var(--ink3);margin-top:5px}
+  .hint b{color:var(--amber)}
+
+  .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:20px;
+           padding-top:18px;border-top:1px solid var(--line)}
+  button{font-family:inherit;cursor:pointer;border:none;font-size:var(--fs-base)}
+  .btn{background:var(--blue);color:#fff;font-weight:700;padding:11px 22px;border-radius:var(--r-md);transition:.15s}
+  .btn:hover{background:var(--blue-deep)}
+  .btn:disabled{background:var(--blue-off);cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--ink2);border:1px solid var(--line);font-weight:600;padding:10px 16px}
+  .btn.ghost:hover{background:var(--hover);color:var(--ink)}
+  .btn.mini{background:#fff;border:1px solid var(--line);color:var(--ink2);font-size:var(--fs-xs);
+            padding:5px 11px;border-radius:var(--r-sm);font-weight:600}
+  .btn.mini:hover{background:var(--blue-soft);border-color:var(--blue-line);color:var(--blue)}
+  .status{font-size:var(--fs-sm);color:var(--ink3)}
+
+  /* ---------- 状态块 ---------- */
+  #stage{margin-top:22px}
+  .empty{background:#fff;border:1px dashed var(--dash);border-radius:var(--r-lg);padding:34px 24px;text-align:center}
+  .empty h3{font-size:var(--fs-md);margin-bottom:6px}
+  .empty p{font-size:var(--fs-sm);color:var(--ink3);max-width:520px;margin:0 auto}
+  .loading{background:var(--blue-soft);border:1px solid var(--blue-line-soft);border-radius:var(--r-lg);padding:20px 22px}
+  .loading b{color:var(--blue);font-size:var(--fs-base)}
+  .loading p{font-size:var(--fs-sm);color:var(--ink2);margin-top:4px}
+  .bar{height:4px;background:var(--blue-line-soft);border-radius:99px;overflow:hidden;margin-top:12px}
+  .bar i{display:block;height:100%;width:35%;background:var(--blue);border-radius:99px;animation:run 1.4s infinite}
+  @keyframes run{0%{margin-left:-35%}100%{margin-left:100%}}
+  .err{background:var(--red-soft);border:1px solid var(--red-line);border-radius:var(--r-lg);padding:18px 20px}
+  .err h3{font-size:var(--fs-base);color:var(--red);margin-bottom:6px}
+  .err p{font-size:var(--fs-sm);color:var(--red-ink);white-space:pre-wrap}
+  .err .why{font-size:var(--fs-sm);color:var(--ink2);margin-top:8px;background:#fff;
+            border:1px solid var(--red-line);border-radius:var(--r-sm);padding:10px 12px}
+  .err .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:var(--sp-3)}
+  .err details{margin-top:var(--sp-3);font-size:var(--fs-xs);color:var(--ink3)}
+  .err details pre{margin-top:var(--sp-1);padding:10px;background:#fff;border:1px solid var(--line);
+                   border-radius:var(--r-sm);white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}
+
+  /* 空状态：告诉他怎么开始，不是告诉他「什么都没有」 */
+  .empty .steps{display:grid;gap:var(--sp-2);max-width:520px;margin:var(--sp-4) auto 0;text-align:left}
+  .empty .steps div{display:flex;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--ink2);align-items:flex-start}
+  .empty .steps i{flex:none;width:20px;height:20px;border-radius:var(--r-xs);background:var(--blue-soft);
+                  color:var(--blue);font-style:normal;font-weight:800;font-size:var(--fs-xs);
+                  display:flex;align-items:center;justify-content:center;margin-top:2px}
+  .empty .ends{display:flex;gap:var(--sp-2);justify-content:center;margin-top:var(--sp-4);flex-wrap:wrap}
+
+  /* 骨架屏：转圈只说明「在忙」，骨架说明「正在长出什么」 */
+  .skel{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 22px;margin-bottom:var(--sp-3)}
+  .skel .sk-line{height:12px;border-radius:var(--r-xs);background:var(--line-soft);margin-bottom:var(--sp-2);
+                 animation:pulse 1.6s ease-in-out infinite}
+  .skel .sk-line.w60{width:60%} .skel .sk-line.w40{width:40%} .skel .sk-line.w85{width:85%}
+  .skel .sk-tag{width:120px;height:14px;margin-bottom:var(--sp-3);background:var(--blue-soft)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  .loadhead{background:var(--blue-soft);border:1px solid var(--blue-line-soft);border-radius:var(--r-lg);
+            padding:16px 20px;margin-bottom:var(--sp-3)}
+  .loadhead b{color:var(--blue);font-size:var(--fs-base)}
+  .loadhead p{font-size:var(--fs-sm);color:var(--ink2);margin-top:4px}
+  .loadhead .secs{font-variant-numeric:tabular-nums;color:var(--blue);font-weight:800}
+
+  /* 成本条：让你一眼知道这一次花了多少钱 */
+  .costbar{display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:center;background:var(--inset);
+           border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;margin-top:var(--sp-3);
+           font-size:var(--fs-xs);color:var(--ink3)}
+  .costbar b{color:var(--ink2);font-variant-numeric:tabular-nums}
+  .costbar .price{color:var(--green-ink);font-weight:800}
+  .cnt{font-style:normal;font-weight:600;font-size:var(--fs-xs);color:var(--ink3);margin-left:auto;font-variant-numeric:tabular-nums}
+  .cnt.over{color:var(--red);font-weight:700}
+
+  /* ---------- 结果 ---------- */
+  .section{margin-top:20px}
+  .section-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+  .section-head h2{font-size:var(--fs-lg)}
+  .section-head em{font-style:normal;font-size:var(--fs-xs);color:var(--ink3)}
+  .verdict{background:#fff;border:1px solid var(--line);border-left:4px solid var(--green);
+           border-radius:var(--r-md);padding:14px 18px;font-size:var(--fs-base);color:var(--ink2)}
+  .verdict.tag-适合{border-left-color:var(--green)}
+  .verdict.tag-勉强{border-left-color:var(--amber-mid)}
+  .verdict.tag-不适合{border-left-color:var(--red)}
+  .verdict b{color:var(--ink)}
+  .verdict .struct{display:block;font-size:var(--fs-sm);color:var(--ink3);margin-top:6px}
+
+  .order{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:14px 18px}
+  .order ol{list-style:none;counter-reset:o;display:grid;gap:7px}
+  .order li{counter-increment:o;font-size:var(--fs-sm);color:var(--ink2);display:flex;gap:10px}
+  .order li::before{content:"发" counter(o);flex:0 0 auto;font-size:var(--fs-xs);font-weight:800;color:var(--blue);
+                    background:var(--blue-soft);border-radius:5px;padding:1px 6px;height:19px;line-height:17px}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 22px;margin-bottom:14px;
+        box-shadow:0 1px 2px rgba(16,24,40,.03)}
+  .card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .num{width:26px;height:26px;border-radius:var(--r-sm);background:var(--blue);color:#fff;font-size:var(--fs-sm);
+       font-weight:800;display:flex;align-items:center;justify-content:center}
+  .angle{font-size:var(--fs-md);font-weight:800}
+  .time{font-size:var(--fs-xs);color:var(--ink3);border:1px solid var(--line);padding:2px 8px;border-radius:var(--r-xs)}
+  .card-head .btn.mini{margin-left:auto}
+
+  .block{margin-bottom:14px}
+  .block:last-child{margin-bottom:0}
+  .block h4{font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;color:var(--ink3);margin-bottom:7px}
+  .hooks{display:grid;gap:7px}
+  .hook{display:flex;gap:9px;font-size:var(--fs-base);background:var(--inset);border:1px solid var(--line-soft);
+        border-radius:var(--r-sm);padding:8px 11px;line-height:1.6}
+  .hook i{font-style:normal;flex:0 0 auto;font-weight:800;color:var(--blue);font-size:var(--fs-xs);padding-top:1px}
+  .body3{display:grid;gap:6px}
+  .body3 p{font-size:var(--fs-base);color:var(--ink2);line-height:1.65}
+  .body3 p span{color:var(--ink3);font-size:var(--fs-xs);font-weight:700;margin-right:6px}
+  .line{font-size:var(--fs-base);color:var(--ink2)}
+  .cover{display:inline-flex;flex-direction:column;gap:2px;background:var(--amber-soft);border:1px solid var(--amber-line);
+         border-radius:var(--r-sm);padding:8px 14px;font-weight:800;font-size:var(--fs-base);color:var(--amber-ink);letter-spacing:.04em;text-align:center}
+  table.shoot{width:100%;font-size:var(--fs-sm);border-collapse:collapse}
+  table.shoot td{padding:5px 0;vertical-align:top;color:var(--ink2);border-bottom:1px dashed var(--line-dash)}
+  table.shoot td:first-child{width:74px;color:var(--ink3);font-weight:600}
+  table.shoot tr:last-child td{border-bottom:none}
+  .warn-banner{background:var(--red-soft);border:1px solid var(--red-line);border-radius:var(--r-lg);padding:13px 16px;
+              font-size:var(--fs-sm);color:var(--red-ink);margin-bottom:16px;line-height:1.7}
+  .card-alert{background:var(--red-soft);border:1px solid var(--red-line);border-radius:var(--r-md);padding:9px 12px;
+              font-size:var(--fs-sm);color:var(--red-ink);margin-bottom:14px;line-height:1.6}
+  .foot{margin-top:26px;font-size:var(--fs-xs);color:var(--ink3);text-align:center}
+
+  /* ---------- 登录闸门 ---------- */
+  #gate{position:fixed;inset:0;background:rgba(245,246,248,.97);z-index:99;
+        display:flex;align-items:center;justify-content:center;padding:20px}
+  #gate[hidden]{display:none}
+  .gatebox{width:100%;max-width:380px;background:#fff;border:1px solid var(--line);border-radius:var(--r-xl);
+           padding:26px;box-shadow:0 12px 40px rgba(16,24,40,.10)}
+  .gatebox h2{font-size:var(--fs-xl);margin-bottom:6px}
+  .gatebox .gsub{font-size:var(--fs-sm);color:var(--ink3);margin-bottom:18px}
+  .gatebox input{margin-bottom:10px}
+  .gatebox .btn{width:100%;justify-content:center;margin-top:4px}
+  .gtabs{display:flex;gap:8px;margin-bottom:16px;background:var(--track);padding:4px;border-radius:var(--r-md)}
+  .gtabs button{flex:1;border:0;background:transparent;padding:8px;border-radius:var(--r-sm);font-size:var(--fs-sm);
+                font-weight:700;color:var(--ink3);cursor:pointer;font-family:inherit}
+  .gtabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+  .gerr{font-size:var(--fs-sm);color:var(--red);min-height:18px;margin-top:8px}
+  .who{display:flex;align-items:center;gap:10px;font-size:var(--fs-sm);color:var(--ink3);margin-top:12px}
+  .who b{color:var(--ink2)}
+  .who button{border:0;background:transparent;color:var(--blue);cursor:pointer;font:inherit;font-size:var(--fs-sm);padding:0}
+  /* ---- 手机端（Day 17）：三格挤成一条缝、退出被压成竖排，都是没有适配的锅 ---- */
+  @media (max-width: 640px){
+    .wrap{padding:20px 14px 60px}
+    .grid3{grid-template-columns:1fr;gap:10px}
+    .who{flex-wrap:wrap;row-gap:6px}
+    .who button{white-space:nowrap;flex:none}
+  }
+  [hidden]{display:none !important}
+  .histlist{list-style:none;margin:0;padding:0}
+  .histlist li{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-sm)}
+  .histlist li:hover{background:rgba(127,127,127,.12)}
+  .histlist li.muted{color:var(--ink3);cursor:default}
+  .histlist li.muted:hover{background:none}
+  .histlist .hname{font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .histlist .hmeta{color:var(--ink3);white-space:nowrap;font-size:var(--fs-xs)}
+  .histbar{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
+  .histbar .hname{font-family:ui-monospace,Consolas,monospace;font-size:var(--fs-sm);color:var(--ink3);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .histtext{margin:0;padding:12px;border-radius:var(--r-sm);background:rgba(127,127,127,.10);font-size:var(--fs-sm);line-height:1.7;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto}
+</style>
+</head>
+<body>
+<div id="gate" hidden>
+  <div class="gatebox">
+    <h2>先登录</h2>
+    <p class="gsub">登录之后，你生成的脚本只存在你自己的记录里，别人看不见。</p>
+    <div class="gtabs">
+      <button id="tabLogin" class="on" type="button">登录</button>
+      <button id="tabReg" type="button">注册</button>
+    </div>
+    <input id="gEmail" type="email" placeholder="邮箱" autocomplete="username">
+    <input id="gNick" type="text" placeholder="昵称（可不填）" autocomplete="nickname" hidden>
+    <input id="gPwd" type="password" placeholder="密码（至少 8 位）" autocomplete="current-password">
+    <button class="btn" id="gGo" type="button">登录</button>
+    <div class="gerr" id="gErr"></div>
+    <p class="gsub" style="margin:14px 0 0">这是本地自建的登录，用来把「谁能看什么」讲透；<br>对外上线必须换成成熟认证服务，别自己扛。</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header>
+    <span class="kicker">项目 2 · v3 · DAY 18</span>
+    <h1>工程号 60 秒脚本生成器</h1>
+    <p>输入一段资料 + 你自己的现场细节，出 5 条 60 秒脚本。v3 打磨了体验：<b>加载有进度、出错有出路、每次花了多少钱一眼能看见</b>。</p>
+    <div class="who" id="whoBox" hidden></div>
+  </header>
+
+  <div class="panel">
+    <div class="row">
+      <label>资料片段<span>论文、规范、笔记：粘一段，或直接把 PDF / txt 拖到下面框里</span>
+        <em class="cnt" id="matCnt">0 / 12000</em></label>
+      <div class="upbar">
+        <button class="btn mini ghost" id="pick">选 PDF / txt 文件</button>
+        <span class="upmsg" id="upmsg">也可以把文件拖进下面的框</span>
+        <input type="file" id="file" accept=".pdf,.txt,.md,.csv" hidden>
+      </div>
+      <textarea id="material" rows="5" maxlength="12000" placeholder="例：玻璃面板采用 10+2.28SGP+10+2.28SGP+10mm 钢化夹胶超白玻璃，最大尺寸 3000×10670mm，单块重约 2.4t；立柱 402×60×14 焊接精制钢，长 11.28m，重 1.24t。"></textarea>
+    </div>
+
+    <div class="row">
+      <label>现场三问<span>这三格是别人抄不走的部分。尽量来自不同工序、不同的事，否则 5 条会撞车</span></label>
+      <div class="grid3">
+        <div>
+          <input id="scene" maxlength="500" placeholder="① 你亲眼见过的画面">
+          <p class="hint">例：吊装那天风大，玻璃在空中晃</p>
+        </div>
+        <div>
+          <input id="numbers" maxlength="500" placeholder="② 一个具体数字 / 尺寸">
+          <p class="hint">例：11 米 2 的立柱，误差 3 毫米</p>
+        </div>
+        <div>
+          <input id="jargon" maxlength="500" placeholder="③ 一句行内人才说的话">
+          <p class="hint">例：这活儿差一毫，胶就打不进去</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>视频类型</label>
+      <select id="type">
+        <option value="技术讲解">技术讲解（钩子 → 问题 → 原理 → 结论）</option>
+      </select>
+      <p class="hint">v2 只做这一种。别的类型先不做，做不透的功能不如没有。</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="go">生成 5 条脚本</button>
+      <button class="btn ghost" id="demo">填入示例素材</button>
+      <button class="btn ghost" id="clear">清空</button>
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <div id="stage">
+    <div class="empty">
+      <h3>还没有结果：三步就能出 5 条脚本</h3>
+      <div class="steps">
+        <div><i>1</i><span>粘一段资料——规范、论文、技术交底都行；手头没有就点下面的「填入示例素材」。</span></div>
+        <div><i>2</i><span>填现场三问：一个画面、一个数字、一句行内话。这三格才是别人抄不走的东西。</span></div>
+        <div><i>3</i><span>点「生成 5 条脚本」，等 40-150 秒。可以切走，回来结果还在，历史区也会存一份。</span></div>
+      </div>
+      <div class="ends">
+        <button class="btn ghost" id="demo2" type="button">填入示例素材，先看一遍成品</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="histPanel">
+    <div class="row">
+      <label>历史记录<span>每次生成都自动存了一份 md，关掉浏览器也不会丢。点一条直接回看</span></label>
+      <ul id="histList" class="histlist"><li class="muted">加载中…</li></ul>
+      <div id="histView" hidden>
+        <div class="histbar">
+          <span id="histName" class="hname"></span>
+          <button class="btn mini ghost" id="histCopy">复制全部</button>
+          <button class="btn mini ghost" id="histBack">收起</button>
+        </div>
+        <pre id="histText" class="histtext"></pre>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">结果会存到本机 <code>输出记录/u你的编号</code> 下，只有你自己看得见 · 也可以在上方「历史记录」里直接回看</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+/* ---------- 登录闸门 ----------
+   认证：邮箱+密码换一个 HttpOnly Cookie。
+   授权：所有请求自动带 Cookie，服务端认人，前端只是显示。
+   注意：前端把界面藏起来不等于安全 —— 真正的门在服务端。 */
+let ME = null;
+
+function showGate(msg){
+  $('gate').hidden = false;
+  $('gErr').textContent = msg || '';
+  document.querySelector('.wrap').style.display = 'none';
+  setTimeout(() => { try { $('gEmail').focus(); } catch(e){} }, 60);
+}
+
+function showApp(user){
+  ME = user;
+  $('gate').hidden = true;
+  document.querySelector('.wrap').style.display = '';
+  const box = $('whoBox');
+  box.hidden = false;
+  box.innerHTML = '当前用户：<b>' + esc(user.nickname) + '</b>（' + esc(user.email) +
+                  '）· 只看得到自己的记录 <button id="logoutBtn" type="button">退出</button>';
+  $('logoutBtn').onclick = doLogout;
+  loadHistory();
+}
+
+let gmode = 'login';
+function setMode(m){
+  gmode = m;
+  $('tabLogin').classList.toggle('on', m === 'login');
+  $('tabReg').classList.toggle('on', m === 'reg');
+  $('gNick').hidden = m !== 'reg';
+  $('gGo').textContent = m === 'login' ? '登录' : '注册并进入';
+  $('gErr').textContent = '';
+}
+$('tabLogin').onclick = () => setMode('login');
+$('tabReg').onclick = () => setMode('reg');
+$('gGo').onclick = doAuth;
+$('gEmail').addEventListener('keydown', e => { if (e.key === 'Enter') doAuth(); });
+$('gPwd').addEventListener('keydown', e => { if (e.key === 'Enter') doAuth(); });
+
+async function doAuth(){
+  const email = $('gEmail').value.trim();
+  const pwd = $('gPwd').value;
+  const nick = $('gNick').value.trim();
+  if (!email || !pwd) { $('gErr').textContent = '邮箱和密码都要填。'; return; }
+  $('gGo').disabled = true;
+  $('gErr').textContent = gmode === 'login' ? '登录中…' : '注册中…';
+  try {
+    const r = await jfetch('/api/' + (gmode === 'login' ? 'login' : 'register'), {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ email, password: pwd, nickname: nick })
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || '没成功');
+    $('gPwd').value = '';
+    showApp(j.user);
+    if (j.claimed) sayUp('v1 的 ' + j.claimed + ' 份老记录已归到你名下', 'hot');
+  } catch (e) {
+    $('gErr').textContent = e.message;
+  } finally {
+    $('gGo').disabled = false;
+  }
+}
+
+async function doLogout(){
+  try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {}
+  ME = null;
+  location.reload();   // 刷新一遍，内存里的旧数据一起清掉，不留残影
+}
+
+async function jfetch(url, opt){
+  const r = await fetch(url, opt);
+  if (r.status === 401) {
+    showGate('登录过期了，重新登录一次。');
+    const e = new Error('需要登录');
+    e.auth = true;
+    throw e;
+  }
+  /* 非 JSON 响应统一兜住，翻译成人话。
+     两种情况要分开说：
+     ①404 + 纯文本：这个页面背后没有后端（多半是从预览卡片打开的，不是正式链接）
+     ②其他：服务正在冷启动/重启 */
+  const ct = (r.headers.get('content-type') || '');
+  if (!ct.includes('application/json')) {
+    const body = await r.text().catch(() => '');
+    const e = new Error(r.status === 404
+      ? '这个页面背后没有后端服务。你多半是从「预览」打开的——预览只有界面。请改用完整链接在浏览器里打开（就是那条带 sharecode= 的长链接）。'
+      : '服务正在启动（冷启动要几秒），等 5 秒再点一次。');
+    e.raw = body;
+    throw e;
+  }
+  return r;
+}
+
+async function boot(){
+  /* 冷启动兜底：进程刚被唤醒的几秒里，请求可能拿到非 JSON 的错误页。
+     自动重试 3 次（间隔 4 秒），都失败才弹登录框并说明原因。 */
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch('/api/me');
+      const ct = (r.headers.get('content-type') || '');
+      if (!ct.includes('application/json')) {
+        throw new Error(r.status === 404
+          ? '这个页面背后没有后端服务。你多半是从「预览」打开的——预览只有界面。请改用完整链接在浏览器里打开（带 sharecode= 的那条长链接）。'
+          : 'not-json');
+      }
+      const j = await r.json();
+      if (j.user) showApp(j.user); else showGate('');
+      return;
+    } catch (e) {
+      if (e && e.message && e.message.indexOf('后端服务') >= 0) { showGate(e.message); return; }
+      if (i < 2) { await new Promise(r => setTimeout(r, 4000)); continue; }
+      showGate('连不上服务。可能是网络问题，也可能是服务在重启——等 10 秒刷新一次页面再试。');
+    }
+  }
+}
+
+const DEMO = {
+  material: '玻璃面板采用 10+2.28SGP+10+2.28SGP+10mm 钢化夹胶超白玻璃，最大尺寸 3000×10670mm，单块重约 2.4t；立柱采用 402×60×14 焊接精制钢，长 11.28m，重 1.24t。支承结构为竖向精制钢立柱加横向不锈钢拉索，面板通过四点夹板连接，安装精度要求竖向偏差不大于 3mm。',
+  scene: '吊装那天风大，整块玻璃在半空晃，四个人拉着溜绳才稳住',
+  numbers: '11 米 2 高的立柱，单块玻璃 2 吨 4，就位误差 3 毫米',
+  jargon: '这种活儿，差一毫胶就打不进去，返工得把玻璃卸下来'
+};
+
+$('demo').onclick = () => {
+  $('material').value = DEMO.material;
+  $('scene').value = DEMO.scene;
+  $('numbers').value = DEMO.numbers;
+  $('jargon').value = DEMO.jargon;
+  updCnt();
+};
+$('clear').onclick = () => {
+  ['material','scene','numbers','jargon'].forEach(k => $(k).value = '');
+  updCnt();
+  stage.innerHTML = '<div class="empty"><h3>已清空，从头来</h3><p>先粘一段资料，或点上面的「填入示例素材」。<br>三项全空也能点生成，但会提示你至少给一句现场细节。</p></div>';
+  $('status').textContent = '';
+};
+
+/* ---------- 字数计数：让人知道还剩多少额度，而不是点下去才被拒 ---------- */
+const MAT_MAX = 12000;
+const matEl = $('material');
+function updCnt(){
+  const n = matEl.value.length, el = $('matCnt');
+  el.textContent = n + ' / ' + MAT_MAX;
+  el.classList.toggle('over', n > MAT_MAX * 0.95);
+}
+matEl.addEventListener('input', updCnt);
+updCnt();
+
+/* 空状态里的按钮：stage 会整块重绘，所以挂在父节点上做委托 */
+stage.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'demo2') $('demo').click();
+});
+
+/* ---------- 上传 PDF / txt：读文字填进资料片段，不调模型，不花钱 ---------- */
+const upmsg = $('upmsg');
+const ta = $('material');
+
+function sayUp(text, cls=''){ upmsg.className = 'upmsg ' + cls; upmsg.textContent = text; }
+
+$('pick').onclick = () => $('file').click();
+$('file').onchange = (e) => { const f = e.target.files[0]; if (f) readFile(f); e.target.value = ''; };
+
+function readFile(f){
+  if (f.size > 25 * 1024 * 1024) return sayUp('这个文件 ' + (f.size/1048576).toFixed(1) + 'MB，超过 25MB，换个小点的。', 'bad');
+  sayUp('正在读「' + f.name + '」…');
+  const fr = new FileReader();
+  fr.onload = async () => {
+    try {
+      const r = await jfetch('/api/extract', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ filename: f.name, b64: String(fr.result) })
+      });
+      const j = await r.json();
+      if (!j.ok) return sayUp('读不了：' + j.error, 'bad');
+      ta.value = j.text;
+      const pg = j.info && j.info['页数'] ? j.info['页数'] + ' 页 / ' : '';
+      sayUp('已读入 ' + pg + j.chars + ' 字' + (j.truncated ? '，只取前 ' + j.text.length + ' 字（够用，多了反而分散）' : ''), 'hot');
+    } catch (e) {
+      sayUp('读文件失败：' + e.message + '。黑窗口还开着吗？', 'bad');
+    }
+  };
+  fr.onerror = () => sayUp('浏览器读这个文件失败了，换一个试试。', 'bad');
+  fr.readAsDataURL(f);
+}
+
+ta.addEventListener('dragover', e => { e.preventDefault(); ta.classList.add('dragging'); });
+ta.addEventListener('dragleave', () => ta.classList.remove('dragging'));
+ta.addEventListener('drop', e => {
+  e.preventDefault(); ta.classList.remove('dragging');
+  const f = e.dataTransfer.files[0];
+  if (f) readFile(f); else sayUp('拖进来的不是文件。', 'bad');
+});
+
+let busy = false;
+let lastBody = null;          // 出错后「重试」要原样再提交一次，靠它记着
+
+/* 骨架屏：比转圈多告诉你一件事——正在长出什么 */
+const TIPS = ['正在判断这段素材值不值得讲…', '正在挑五个不重复的角度…',
+              '正在把数字翻译成画面…', '正在写钩子并排序…'];
+function skeleton(){
+  const cards = [0,1,2].map(() => `
+    <div class="skel">
+      <div class="sk-line sk-tag"></div>
+      <div class="sk-line w60"></div>
+      <div class="sk-line w85"></div>
+      <div class="sk-line w40"></div>
+    </div>`).join('');
+  stage.innerHTML = `
+    <div class="loadhead">
+      <b>模型正在写 5 条脚本</b>
+      <p><span id="tip">${TIPS[0]}</span> · 已用 <span class="secs" id="secs">0</span> 秒（一般 40-150 秒）</p>
+      <div class="bar"><i></i></div>
+    </div>
+    ${cards}
+    <p class="foot" style="text-align:left">可以切到别的页面，回来点「历史记录」还能看到成品。</p>`;
+}
+
+/* 错误态：人话解释 + 出路。技术细节折叠起来，谁需要谁展开 */
+function humanError(msg){
+  const m = String(msg || '');
+  if (m.indexOf('次数用完') >= 0 || m.indexOf('429') >= 0)
+    return {h:'今天的次数用完了', why:'每个账号每天最多 10 次——不设这个闸，链接一被转发，你的额度就会被刷空。明天 0 点自动恢复。', retry:false};
+  if (m.indexOf('太长') >= 0)
+    return {h:'输入超长，被服务端挡下了', why:'资料片段上限 12000 字，三问每格 500 字。截短再点一次——多出来的部分既费钱，也不会让脚本更好。', retry:false};
+  if (m.indexOf('全是空') >= 0)
+    return {h:'还没有可写的东西', why:'至少给一段资料，或一句你亲眼见过的现场细节。点下面的按钮可以填入示例。', retry:false};
+  if (m.indexOf('任务丢了') >= 0)
+    return {h:'任务被重启弄丢了', why:'云上没人访问时进程会被收起来，正在跑的任务跟着没了。再点一次就行，不会重复扣次数。', retry:true};
+  if (m.indexOf('Failed to fetch') >= 0 || m.indexOf('NetworkError') >= 0 || m.indexOf('连不上') >= 0)
+    return {h:'连不上服务', why:'可能是网络断了，或者服务正在重启（冷启动要几秒）。等 5 秒再点重试。', retry:true};
+  if (m.indexOf('限流') >= 0)
+    return {h:'请求太密了', why:'30 秒内点了太多次，被模型服务限流。等 30 秒再重试。', retry:true};
+  return {h:'没生成出来', why:'这次是意料之外的问题。点「重试一次」通常就好了；连着两次不行，把下面的技术细节整段发给我。', retry:true};
+}
+
+function showError(e){
+  const info = humanError(e && e.message);
+  stage.innerHTML = `
+    <div class="err">
+      <h3>${esc(info.h)}</h3>
+      <div class="why">${esc(info.why)}</div>
+      <div class="acts">
+        ${info.retry ? '<button class="btn" id="retryBtn" type="button">重试一次</button>' : ''}
+        <button class="btn ghost" id="toHist" type="button">看历史记录</button>
+      </div>
+      <details><summary>技术细节（发给技术合伙人时整段复制）</summary><pre>${esc(e && e.message)}</pre></details>
+    </div>`;
+  const rb = $('retryBtn'); if (rb) rb.onclick = () => $('go').click();
+  $('toHist').onclick = () => { $('histPanel').scrollIntoView({behavior:'smooth', block:'start'}); };
+  $('status').textContent = '失败';
+}
+
+$('go').onclick = async () => {
+  if (busy) return;
+  const body = {
+    material: $('material').value,
+    scene: $('scene').value,
+    numbers: $('numbers').value,
+    jargon: $('jargon').value,
+    type: $('type').value
+  };
+  lastBody = body;
+  busy = true;
+  $('go').disabled = true;
+  $('go').textContent = '生成中…';
+  $('status').textContent = '';
+  skeleton();
+  let ti = 0;
+  const timer = setInterval(() => {
+    const el = $('tip'); if (el) el.textContent = TIPS[++ti % TIPS.length];
+  }, 6000);
+
+  const t0 = Date.now();
+  const tick = setInterval(() => { const el = $('secs'); if (el) el.textContent = Math.round((Date.now()-t0)/1000); }, 1000);
+
+  try {
+    // 提交 + 轮询（Day 17 的教训：云平台会掐断跑太久的请求，拆成两个短请求）
+    const sr = await jfetch('/api/start', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body)
+    });
+    const st = await sr.json();
+    if (!st.ok) throw new Error(st.error || '提交失败');
+    let json = null;
+    while (true) {
+      await new Promise(r => setTimeout(r, 2500));
+      const pr = await jfetch('/api/job?id=' + encodeURIComponent(st.job));
+      const pj = await pr.json();
+      if (!pj.ok) throw new Error('任务状态查询失败，等几秒重试一次。');
+      if (pj.state === 'gone') throw new Error('任务丢了（服务刚重启过）。重新点一次「生成 5 条脚本」。');
+      if (pj.state === 'done') { json = pj.result; break; }
+      if (pj.state === 'error') throw new Error(pj.error || '生成失败');
+    }
+    if (!json.ok) throw new Error(json.error || '未知错误');
+    render(json);
+    loadHistory();
+    const c = (json.meta && json.meta.cost) || {};
+    $('status').textContent = `完成 ${((Date.now()-t0)/1000).toFixed(0)} 秒 · 已存 ${json.meta.saved}`;
+  } catch (e) {
+    showError(e);
+  } finally {
+    clearInterval(timer); clearInterval(tick);
+    busy = false;
+    $('go').disabled = false;
+    $('go').textContent = '生成 5 条脚本';
+  }
+};
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function render(json){
+  const d = json.data, v = d['适配检查'] || {}, list = d['脚本'] || [], order = d['发布顺序'] || [];
+  const tag = ['适合','勉强','不适合'].find(t => (v.结论||'').includes(t)) || '适合';
+  let html = '';
+
+  /* 成本条：这一次花了多少钱，明贴在结果顶上。
+     单价按 DeepSeek 官方价目（闲时/高峰自动切），换算成人民币方便记账。 */
+  const mt = json.meta || {}, u = mt.usage || {}, c = mt.cost || {};
+  if (c.cny != null) {
+    html += `<div class="costbar">
+      <span>本次成本 <b class="price">¥${Number(c.cny).toFixed(3)}</b>（$${Number(c.usd).toFixed(4)}，${c.peak ? '高峰' : '闲时'}价）</span>
+      <span>输入 缓存命中 <b>${c.hit}</b> / 未命中 <b>${c.miss}</b></span>
+      <span>输出 <b>${c.out}</b></span>
+      <span>合计 <b>${u.total_tokens || '?'}</b> token · <b>${mt.calls || '?'}</b> 次调用${mt.retried ? ' · 有重试' : ''}</span>
+    </div>`;
+  }
+
+  html += `<div class="section"><div class="section-head"><h2>先看这一句：这素材能不能讲</h2></div>
+    <div class="verdict tag-${tag}"><b>${esc(v.结论||'')}</b>　${esc(v.理由||'')}
+    ${v.建议结构 ? `<span class="struct">建议结构：${esc(v.建议结构)}</span>` : ''}
+    ${v.分线 ? `<span class="struct">分线约束：${esc(v.分线)}</span>` : ''}</div></div>`;
+
+  if (order.length) {
+    html += `<div class="section"><div class="section-head"><h2>发布顺序</h2><em>按前 3 秒留人能力从强到弱</em></div>
+      <div class="order"><ol>${order.map(o => `<li><span>${esc(o)}</span></li>`).join('')}</ol></div></div>`;
+  }
+
+  const alerts = d['校验报警'] || d['万方数报警'] || {};
+  const wcount = Object.keys(alerts).length;
+  let warnBanner = '';
+  if (wcount) {
+    warnBanner = `<div class="warn-banner">⚠️ 有 ${wcount} 条脚本卡没通过自检。三类问题会自动标出来：①同一张卡里出现两个不同的「万方数」（比如 8 万 / 18 万）；②钩子写单值、正文给区间，同一个量两个口径；③拍摄方案镜头秒数合计填不满标称时长。发之前逐条核对，别照着拍。</div>`;
+  }
+  html += `<div class="section"><div class="section-head"><h2>${list.length} 条脚本</h2><em>钩子三选一，你自己挑${list.length < 5 ? '　⚠️ 有 ' + (5 - list.length) + ' 条没写出来（看黑窗口里的 [失败] 行），重跑一次会补上' : ''}</em></div>${warnBanner}`;
+  list.forEach((s, i) => {
+    const hooks = (s['钩子']||[]).map((h, j) => `<div class="hook"><i>${'①②③'[j]||j+1}</i><span>${esc(h)}</span></div>`).join('');
+    const body = (s['正文']||[]).map((p, j) => `<p><span>${j+1}</span>${esc(p)}</p>`).join('');
+    const cp = s['封面对句'] || [];
+    const sp = s['拍摄方案'] || {};
+    html += `<div class="card" id="c${i}">
+      <div class="card-head">
+        <span class="num">${esc(s['序号']||i+1)}</span>
+        <span class="angle">${esc(s['角度']||'')}</span>
+        ${s['线'] ? `<span class="time" style="border-color:var(--blue-line);color:var(--blue)">${esc(s['线'])}</span>` : ''}
+        <span class="time">${esc(s['预估时长']||'')}</span>
+        <button class="btn mini" onclick="copyOne(${i}, this)">复制这条</button>
+      </div>
+      ${alerts[s['序号']] ? `<div class="card-alert">${esc(alerts[s['序号']]).replace(/\n/g,'<br>')}</div>` : ''}
+      <div class="block"><h4>钩子 · 三选一</h4><div class="hooks">${hooks}</div></div>
+      <div class="block"><h4>正文 · 三段</h4><div class="body3">${body}</div></div>
+      <div class="block"><h4>结尾互动</h4><div class="line">${esc(s['互动句']||'')}</div></div>
+      <div class="block"><h4>封面对句</h4>
+        <div class="cover"><span>${esc(cp[0]||'')}</span><span>${esc(cp[1]||'')}</span></div></div>
+      <div class="block"><h4>拍摄方案</h4>
+        <table class="shoot">
+          <tr><td>方式</td><td>${esc(sp['方式']||'')}</td></tr>
+          <tr><td>拍什么</td><td>${esc(sp['拍什么']||'')}</td></tr>
+          <tr><td>镜头</td><td>${esc(sp['镜头时长']||'')}</td></tr>
+          <tr><td>字幕</td><td>${esc(sp['字幕']||'')}</td></tr>
+        </table></div>
+    </div>`;
+  });
+  html += '</div>';
+  stage.innerHTML = html;
+  window.__d = d;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function copyOne(i, btn){
+  const s = (window.__d['脚本']||[])[i]; if (!s) return;
+  const cp = s['封面对句']||[], sp = s['拍摄方案']||{};
+  const txt = [
+    `【${s['角度']}】${s['预估时长']||''}`,
+    '',
+    '钩子（三选一）：',
+    ...(s['钩子']||[]).map((h,j)=>`${'①②③'[j]||j+1} ${h}`),
+    '',
+    '正文：',
+    ...(s['正文']||[]).map((p,j)=>`${j+1}. ${p}`),
+    '',
+    '互动：' + (s['互动句']||''),
+    `封面：${cp[0]||''} / ${cp[1]||''}`,
+    `拍摄：${sp['方式']||''}｜${sp['拍什么']||''}｜${sp['镜头时长']||''}｜字幕：${sp['字幕']||''}`
+  ].join('\n');
+  const done = () => { const o = btn.textContent; btn.textContent='已复制'; setTimeout(()=>btn.textContent=o,1200); };
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done).catch(()=>fallback(txt));
+  else fallback(txt);
+  function fallback(t){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }
+}
+
+async function loadHistory(){
+  try {
+    const r = await jfetch('/api/history');
+    const j = await r.json();
+    if (!j.ok) throw 0;
+    const ul = $('histList');
+    ul.innerHTML = '';
+    if (!j.items.length) { ul.innerHTML = '<li class="muted">还没有记录，生成一次就会出现在这里</li>'; return; }
+    j.items.forEach(it => {
+      const li = document.createElement('li');
+      const dt = new Date(it.mtime * 1000);
+      const hh = String(dt.getHours()).padStart(2,'0'), mm = String(dt.getMinutes()).padStart(2,'0');
+      li.innerHTML = `<span class="hname">${esc(it.name.replace('.md',''))}</span>` +
+                     `<span class="hmeta">${(it.size/1024).toFixed(0)}KB · ${dt.getMonth()+1}月${dt.getDate()}日 ${hh}:${mm}</span>`;
+      li.title = '点击回看';
+      li.onclick = () => viewRecord(it.name);
+      ul.appendChild(li);
+    });
+  } catch(e) {
+    $('histList').innerHTML = '<li class="muted">历史记录加载失败</li>';
+  }
+}
+
+async function viewRecord(name){
+  const box = $('histView');
+  $('histText').textContent = '读取中…';
+  box.hidden = false;
+  try {
+    const r = await jfetch('/api/record?name=' + encodeURIComponent(name));
+    const j = await r.json();
+    $('histName').textContent = j.ok ? name : '';
+    $('histText').textContent = j.ok ? j.content : (j.error || '读取失败');
+  } catch(e) {
+    $('histText').textContent = '读取失败：连不上服务。黑窗口还开着吗？';
+  }
+  box.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+$('histBack').onclick = () => { $('histView').hidden = true; };
+$('histCopy').onclick = function(){
+  const txt = $('histText').textContent;
+  const done = () => { const o=this.textContent; this.textContent='已复制'; setTimeout(()=>this.textContent=o,1200); };
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>done.call(this)).catch(()=>fallbackCopy(txt,this));
+  else fallbackCopy(txt, this);
+  function fallbackCopy(t, btn){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done.call(btn); }
+};
+
+boot();
+</script>
+</body>
+</html>

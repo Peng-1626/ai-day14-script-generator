@@ -1,0 +1,12 @@
+# Day 19 之前先立好这道墙：这些文件绝不能进 GitHub
+key.txt
+app.db
+server.log
+_last_gen.json
+输出记录/
+server_log.txt
+__pycache__/
+*.png
+# README 里引用的两张截图放行，其余图片仍不进仓库
+!ui_2_已登录.png
+!手机_异步生成成功.png
