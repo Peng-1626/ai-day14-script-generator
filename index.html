@@ -674,6 +674,7 @@ function render(json){
         ${s['线'] ? `<span class="time" style="border-color:var(--blue-line);color:var(--blue)">${esc(s['线'])}</span>` : ''}
         <span class="time">${esc(s['预估时长']||'')}</span>
         <button class="btn mini" onclick="copyOne(${i}, this)">复制这条</button>
+        <button class="btn mini ghost" onclick="downloadLines(${i}, this)">出片文案</button>
       </div>
       ${alerts[s['序号']] ? `<div class="card-alert">${esc(alerts[s['序号']]).replace(/\n/g,'<br>')}</div>` : ''}
       <div class="block"><h4>钩子 · 三选一</h4><div class="hooks">${hooks}</div></div>
@@ -694,6 +695,40 @@ function render(json){
   stage.innerHTML = html;
   window.__d = d;
   window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* 出片文案：把一张脚本卡压成「一句话一行」，直接喂给本机的 douyin_maker.py 出竖屏视频。
+   钩子取第一条 + 正文三段（长段按句号再拆）+ 互动句，和视频镜头一一对应。 */
+function linesForCard(i){
+  const s = (window.__d['脚本']||[])[i]; if (!s) return null;
+  const out = [];
+  const push = (t) => {
+    // 不用后行断言，旧版 iOS Safari 不支持，会让整页脚本挂掉
+    const parts = String(t || '').match(/[^。！？!?]+[。！？!?]?/g) || [];
+    parts.forEach(p => {
+      p = p.trim().replace(/^[“"'‘’]+|[”"'‘’]+$/g, '');
+      if (p.length >= 4) out.push(p);
+    });
+  };
+  const hook = (s['钩子']||[])[0]; if (hook) push(hook);
+  (s['正文']||[]).forEach(push);
+  if (s['互动句']) push(s['互动句']);
+  return out;
+}
+
+function downloadLines(i, btn){
+  const lines = linesForCard(i);
+  if (!lines || !lines.length) return;
+  const name = (window.__d['脚本'][i]['角度'] || '脚本' + (i + 1)).replace(/[\\/:*?"<>|\s]+/g, '_');
+  const blob = new Blob([lines.join('\n') + '\n'], {type: 'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '出片文案_' + name + '.txt';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  const o = btn.textContent;
+  btn.textContent = '已下载 ' + lines.length + ' 句';
+  setTimeout(() => { btn.textContent = o; }, 1600);
 }
 
 function copyOne(i, btn){
