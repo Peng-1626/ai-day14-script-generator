@@ -57,8 +57,11 @@
 set DEEPSEEK_API_KEY=你的Key        # Windows
 export DEEPSEEK_API_KEY=你的Key     # macOS/Linux
 
+python -m pip install -r requirements.txt   # 装依赖（只有 pypdf 一件）
 python server.py     # 默认 http://127.0.0.1:8040
 python tests.py      # 36 项回归测试
 ```
+
+依赖只有一件：`pypdf`（读 PDF 正文），版本锁在 `requirements.txt`。不装它，网页能开，但上传 PDF 会报错；装错版本，读出来的正文可能缺页。
 
 注意：`key.txt` / `app.db` / `输出记录/` / 日志已在 `.gitignore` 里，密钥和用户数据永远不进仓库。
