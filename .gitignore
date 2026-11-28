@@ -26,3 +26,18 @@ bgm/
 _test_media/
 _test_script.txt
 _f_*.jpg
+
+# Day 33 第二课时：柜外清账，10 个非项目文件定性
+# A 类 私人笔记（只给自己看）
+90天计划_草案.txt
+Day21_毕业答辩.txt
+# B 类 另一条线（抖音出片流水线），将来单独建仓库
+douyin_maker.py
+bgm_maker.py
+一键出片.py
+重剪.py
+读音.py
+读音改写表.txt
+待解决_读音.txt
+# C 类 测试残留
+出片文案_测试.txt
