@@ -15,3 +15,14 @@ __pycache__/
 Day14_对账表.txt
 Day16_对账表.txt
 基线_我的跑法.txt
+
+# Day 33：媒体大件与测试素材不进仓库
+*.mp4
+*.mp3
+bgm/
+待重剪/
+素材_钢结构/
+试听_音色/
+_test_media/
+_test_script.txt
+_f_*.jpg
